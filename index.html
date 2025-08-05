@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Máquina de Clave Morse con Sonido Continuo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .header {
+            text-align: center;
+            padding: 15px 0;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #f1c40f;
+            letter-spacing: 2px;
+        }
+        
+        .header h2 {
+            font-size: 1.2rem;
+            color: #ecf0f1;
+            font-weight: normal;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin: 0 auto 30px;
+            background: #2c3e50;
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            border: 3px solid #34495e;
+            overflow: hidden;
+            flex-grow: 1;
+        }
+        
+        .container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
+            transform: rotate(30deg);
+            z-index: 1;
+        }
+        
+        .title {
+            text-align: center;
+            color: #ecf0f1;
+            margin-bottom: 30px;
+            font-size: 32px;
+            letter-spacing: 3px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            position: relative;
+            z-index: 2;
+        }
+        
+        .title span {
+            color: #f1c40f;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .machine {
+            background: #1a1a2e;
+            border-radius: 15px;
+            padding: 35px 25px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.7);
+            position: relative;
+            z-index: 2;
+            border: 2px solid #2c3e50;
+        }
+        
+        .lights-container {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            margin-bottom: 50px;
+        }
+        
+        .light {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            position: relative;
+            background: #333;
+            box-shadow: 
+                inset 0 0 20px rgba(0, 0, 0, 0.8),
+                0 0 10px rgba(0,0,0,0.5);
+            transition: all 0.3s ease;
+        }
+        
+        .light::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.3);
+            filter: blur(5px);
+        }
+        
+        .light::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 50%;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.1);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .light.green.active {
+            background: linear-gradient(135deg, #00ff00, #00cc00);
+            box-shadow: 
+                inset 0 0 20px rgba(0, 255, 0, 0.6),
+                0 0 40px rgba(0, 255, 0, 0.7);
+        }
+        
+        .light.green.active::after {
+            opacity: 1;
+            box-shadow: 0 0 60px rgba(0, 255, 0, 0.9);
+        }
+        
+        .light.yellow.active {
+            background: linear-gradient(135deg, #ffff00, #ffcc00);
+            box-shadow: 
+                inset 0 0 20px rgba(255, 255, 0, 0.6),
+                0 0 40px rgba(255, 255, 0, 0.7);
+        }
+        
+        .light.yellow.active::after {
+            opacity: 1;
+            box-shadow: 0 0 60px rgba(255, 255, 0, 0.9);
+        }
+        
+        .buttons-container {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            margin-bottom: 30px;
+        }
+        
+        .btn {
+            width: 180px;
+            height: 70px;
+            border-radius: 10px;
+            border: none;
+            font-weight: bold;
+            font-size: 20px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 0 rgba(0, 0, 0, 0.5);
+            outline: none;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+        }
+        
+        .btn.morse {
+            background: linear-gradient(to bottom, #3498db, #2980b9);
+            color: #ecf0f1;
+            border: 3px solid #2c3e50;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+        
+        .btn.morse:active {
+            background: linear-gradient(to bottom, #2980b9, #3498db);
+        }
+        
+        .btn.yellow-light {
+            background: linear-gradient(to bottom, #f39c12, #e67e22);
+            color: #ecf0f1;
+            border: 3px solid #2c3e50;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+        
+        .btn.yellow-light:active {
+            background: linear-gradient(to bottom, #e67e22, #f39c12);
+        }
+        
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+        }
+        
+        .btn:hover::after {
+            transform: translateX(0);
+        }
+        
+        .info {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+            color: #ecf0f1;
+            font-size: 16px;
+            line-height: 1.7;
+            position: relative;
+            z-index: 2;
+            border: 1px solid #34495e;
+        }
+        
+        .info h3 {
+            color: #f1c40f;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 22px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .info p {
+            margin-bottom: 12px;
+            padding-left: 15px;
+            position: relative;
+        }
+        
+        .info p::before {
+            content: '•';
+            color: #f1c40f;
+            position: absolute;
+            left: 0;
+            font-size: 20px;
+        }
+        
+        .pulse {
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .indicator {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            width: 20px;
+            height: 20px;
+            background: #2ecc71;
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(46, 204, 113, 0.7);
+            z-index: 3;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        
+        .knob {
+            position: absolute;
+            bottom: 25px;
+            left: 25px;
+            width: 35px;
+            height: 35px;
+            background: #7f8c8d;
+            border-radius: 50%;
+            border: 2px solid #95a5a6;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            z-index: 3;
+        }
+        
+        .screw {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #95a5a6;
+            border-radius: 50%;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.5);
+            z-index: 3;
+        }
+        
+        .screw:nth-child(1) { top: 20px; left: 20px; }
+        .screw:nth-child(2) { top: 20px; right: 20px; }
+        .screw:nth-child(3) { bottom: 20px; left: 20px; }
+        .screw:nth-child(4) { bottom: 20px; right: 20px; }
+        
+        .morse-code {
+            display: flex;
+            justify-content: center;
+            margin-top: 25px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .dot, .dash {
+            width: 25px;
+            height: 6px;
+            background: #f1c40f;
+            border-radius: 3px;
+            box-shadow: 0 0 5px rgba(241, 196, 15, 0.5);
+        }
+        
+        .dash {
+            width: 50px;
+        }
+        
+        .status {
+            text-align: center;
+            color: #f1c40f;
+            margin-top: 20px;
+            font-size: 18px;
+            height: 24px;
+            font-weight: bold;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+        
+        .footer {
+            text-align: center;
+            color: #ecf0f1;
+            padding: 25px;
+            font-size: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            max-width: 700px;
+            margin: 0 auto;
+            width: 100%;
+            line-height: 1.6;
+        }
+        
+        /* Media Queries para Responsividad */
+        @media (max-width: 768px) {
+            .container {
+                padding: 25px;
+                max-width: 95%;
+            }
+            
+            .lights-container {
+                gap: 30px;
+            }
+            
+            .light {
+                width: 100px;
+                height: 100px;
+            }
+            
+            .buttons-container {
+                gap: 30px;
+            }
+            
+            .btn {
+                width: 150px;
+                height: 60px;
+                font-size: 18px;
+            }
+            
+            .title {
+                font-size: 28px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .header h2 {
+                font-size: 1rem;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .lights-container {
+                gap: 20px;
+            }
+            
+            .light {
+                width: 90px;
+                height: 90px;
+            }
+            
+            .buttons-container {
+                flex-direction: column;
+                align-items: center;
+                gap: 20px;
+            }
+            
+            .btn {
+                width: 220px;
+                height: 65px;
+            }
+            
+            .title {
+                font-size: 24px;
+            }
+            
+            .info {
+                font-size: 15px;
+                padding: 15px;
+            }
+            
+            .info h3 {
+                font-size: 20px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .light {
+                width: 80px;
+                height: 80px;
+            }
+            
+            .btn {
+                width: 200px;
+                height: 60px;
+                font-size: 17px;
+            }
+            
+            .title {
+                font-size: 22px;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .status {
+                font-size: 16px;
+            }
+        }
+        
+        @media (max-width: 400px) {
+            .light {
+                width: 70px;
+                height: 70px;
+            }
+            
+            .btn {
+                width: 180px;
+                height: 55px;
+                font-size: 16px;
+            }
+            
+            .title {
+                font-size: 20px;
+            }
+            
+            .info {
+                font-size: 14px;
+            }
+        }
+        
+        /* Animación de fondo */
+        .background-dots {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+        
+        .dot-animation {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            animation: float 15s infinite linear;
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) translateX(calc(100vw * var(--x-offset)));
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="background-dots" id="backgroundDots"></div>
+    
+    <div class="header">
+        <h1>MÁQUINA DE CLAVE MORSE</h1>
+    </div>
+    
+    <div class="container">
+        <div class="screw"></div>
+        <div class="screw"></div>
+        <div class="screw"></div>
+        <div class="screw"></div>
+        <div class="knob"></div>
+        <div class="indicator"></div>
+        
+        <h1 class="title">TRANSMISOR <span>MORSE</span></h1>
+        
+        <div class="machine">
+            <div class="lights-container">
+                <div class="light green" id="greenLight"></div>
+                <div class="light yellow" id="yellowLight"></div>
+            </div>
+            
+            <div class="buttons-container">
+                <button class="btn morse pulse" id="morseButton">TONO MORSE</button>
+                <button class="btn yellow-light" id="yellowButton">SEPARADOR</button>
+            </div>
+            
+            <div class="status" id="status">Estado: Listo para transmitir</div>
+        </div>
+        
+        <div class="morse-code">
+            <div class="dot"></div>
+            <div class="dash"></div>
+            <div class="dot"></div>
+            <div class="dash"></div>
+            <div class="dot"></div>
+            <div class="dash"></div>
+            <div class="dot"></div>
+            <div class="dash"></div>
+            <div class="dot"></div>
+        </div>
+        
+        <div class="info">
+            <h3>INSTRUCCIONES DE USO</h3>
+            <p>Presiona el botón TONO MORSE para transmitir sonido y dar el mensaje</p>
+            <p>Presiona el botón SEPARADOR cuando vayas a cambiar de letra</p>
+        </div>
+    </div>
+    
+    <div class="footer">
+        Simulador de Clave Morse - Juego Morse<br>
+        Creado en Gógoblu - Kevin Castro Gutiérrez
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const morseButton = document.getElementById('morseButton');
+            const yellowButton = document.getElementById('yellowButton');
+            const greenLight = document.getElementById('greenLight');
+            const yellowLight = document.getElementById('yellowLight');
+            const status = document.getElementById('status');
+            const backgroundDots = document.getElementById('backgroundDots');
+            
+            // Variables para el audio
+            let audioContext = null;
+            let oscillator = null;
+            let isPlaying = false;
+            let isYellowActive = false;
+            
+            // Crear puntos animados para el fondo
+            createBackgroundDots();
+            
+            function createBackgroundDots() {
+                for (let i = 0; i < 40; i++) {
+                    const dot = document.createElement('div');
+                    dot.classList.add('dot-animation');
+                    dot.style.left = Math.random() * 100 + 'vw';
+                    dot.style.setProperty('--x-offset', Math.random() * 0.4 - 0.2);
+                    dot.style.animationDelay = Math.random() * 15 + 's';
+                    dot.style.width = (Math.random() * 3 + 1) + 'px';
+                    dot.style.height = dot.style.width;
+                    backgroundDots.appendChild(dot);
+                }
+            }
+            
+            // Función para actualizar el estado
+            function updateStatus(message) {
+                status.textContent = "Estado: " + message;
+            }
+            
+            // Función para iniciar el sonido continuo
+            function startTone() {
+                // Crear contexto de audio si no existe
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                
+                // Si ya hay un oscilador, detenerlo
+                if (oscillator) {
+                    oscillator.stop();
+                    oscillator.disconnect();
+                }
+                
+                // Crear nuevo oscilador
+                oscillator = audioContext.createOscillator();
+                oscillator.type = 'sine'; // Sonido de tono puro
+                oscillator.frequency.setValueAtTime(600, audioContext.currentTime); // Frecuencia en Hz
+                oscillator.connect(audioContext.destination);
+                oscillator.start();
+                
+                // Actualizar estado
+                isPlaying = true;
+                greenLight.classList.add('active');
+                morseButton.classList.add('pulse');
+                updateStatus("Transmitiendo sonido continuo...");
+            }
+            
+            // Función para detener el sonido
+            function stopTone() {
+                if (oscillator) {
+                    oscillator.stop();
+                    oscillator.disconnect();
+                    oscillator = null;
+                }
+                
+                isPlaying = false;
+                greenLight.classList.remove('active');
+                morseButton.classList.remove('pulse');
+                updateStatus("Transmisión detenida");
+            }
+            
+            // Eventos para el botón de sonido Morse
+            morseButton.addEventListener('mousedown', function() {
+                startTone();
+            });
+            
+            morseButton.addEventListener('mouseup', function() {
+                stopTone();
+            });
+            
+            morseButton.addEventListener('mouseleave', function() {
+                if(isPlaying) {
+                    stopTone();
+                    updateStatus("Transmisión interrumpida");
+                }
+            });
+            
+            // Eventos para dispositivos táctiles - Morse
+            morseButton.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                startTone();
+            });
+            
+            morseButton.addEventListener('touchend', function(e) {
+                e.preventDefault();
+                stopTone();
+            });
+            
+            // Eventos para el botón de luz amarilla
+            yellowButton.addEventListener('mousedown', function() {
+                isYellowActive = true;
+                yellowLight.classList.add('active');
+                updateStatus("Luz amarilla activada");
+            });
+            
+            yellowButton.addEventListener('mouseup', function() {
+                isYellowActive = false;
+                yellowLight.classList.remove('active');
+                updateStatus("Luz amarilla desactivada");
+            });
+            
+            yellowButton.addEventListener('mouseleave', function() {
+                if(isYellowActive) {
+                    isYellowActive = false;
+                    yellowLight.classList.remove('active');
+                    updateStatus("Luz amarilla desactivada");
+                }
+            });
+            
+            // Eventos para dispositivos táctiles - Luz amarilla
+            yellowButton.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                isYellowActive = true;
+                yellowLight.classList.add('active');
+                updateStatus("Luz amarilla activada");
+            });
+            
+            yellowButton.addEventListener('touchend', function(e) {
+                e.preventDefault();
+                isYellowActive = false;
+                yellowLight.classList.remove('active');
+                updateStatus("Luz amarilla desactivada");
+            });
+            
+            // Restablecer estado después de 2 segundos de inactividad
+            setInterval(() => {
+                if (!isPlaying && !isYellowActive && !status.textContent.includes("Listo")) {
+                    updateStatus("Listo para transmitir");
+                }
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
